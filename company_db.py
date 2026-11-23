@@ -100,50 +100,48 @@ def init_company_tables() -> None:
     );
     """)
 
-    # ── Pre-seed master registered companies if table is empty ─────
-    cur.execute("SELECT COUNT(*) FROM companies")
-    if cur.fetchone()[0] == 0:
-        now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        seed_apex = _cdp_seed_for("APEX-PHARMA-2026")
-        seed_aero = _cdp_seed_for("AEROSHIELD-TECH-2026")
-        seed_nova = _cdp_seed_for("NOVABIO-HEALTH-2026")
-
-        cur.executemany("""
-        INSERT INTO companies 
-        (company_id, company_name, company_code, contact_email, qr_payload, cdp_seed, status, total_scan_count, registered_at, notes)
-        VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', 0, ?, ?)
-        """, [
-            (
-                "APEX-PHARMA-2026",
-                "Apex Pharma Labs",
-                "APEX",
-                "auth@apexpharma.com",
-                "https://verify.apexpharma.com/auth?brand=APEX",
-                seed_apex,
-                now,
-                "Official pre-seeded master company registration"
-            ),
-            (
-                "AEROSHIELD-TECH-2026",
-                "AeroShield Defense Technologies",
-                "ASHIELD",
-                "security@aeroshield.tech",
-                "https://verify.aeroshield.tech/auth?brand=ASHIELD",
-                seed_aero,
-                now,
-                "Official pre-seeded master company registration"
-            ),
-            (
-                "NOVABIO-HEALTH-2026",
-                "NovaBio Therapeutics Inc.",
-                "NVBIO",
-                "verify@novabio.com",
-                "https://verify.novabio.com/auth?brand=NVBIO",
-                seed_nova,
-                now,
-                "Official pre-seeded master company registration"
-            )
-        ])
+    # ── Always ensure master companies exist (INSERT OR IGNORE per row) ───────
+    # Using INSERT OR IGNORE instead of COUNT==0 guard so master companies
+    # are always present even if other rows (e.g. test companies) already
+    # exist in the table — this fixes Render ephemeral-DB partial-state bug.
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    master_companies = [
+        (
+            "APEX-PHARMA-2026",
+            "Apex Pharma Labs",
+            "APEX",
+            "auth@apexpharma.com",
+            "https://verify.apexpharma.com/auth?brand=APEX",
+            _cdp_seed_for("APEX-PHARMA-2026"),
+            now,
+            "Official pre-seeded master company registration",
+        ),
+        (
+            "AEROSHIELD-TECH-2026",
+            "AeroShield Defense Technologies",
+            "ASHIELD",
+            "security@aeroshield.tech",
+            "https://verify.aeroshield.tech/auth?brand=ASHIELD",
+            _cdp_seed_for("AEROSHIELD-TECH-2026"),
+            now,
+            "Official pre-seeded master company registration",
+        ),
+        (
+            "NOVABIO-HEALTH-2026",
+            "NovaBio Therapeutics Inc.",
+            "NVBIO",
+            "verify@novabio.com",
+            "https://verify.novabio.com/auth?brand=NVBIO",
+            _cdp_seed_for("NOVABIO-HEALTH-2026"),
+            now,
+            "Official pre-seeded master company registration",
+        ),
+    ]
+    cur.executemany("""
+    INSERT OR IGNORE INTO companies
+    (company_id, company_name, company_code, contact_email, qr_payload, cdp_seed, status, total_scan_count, registered_at, notes)
+    VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', 0, ?, ?)
+    """, master_companies)
 
     conn.commit()
     conn.close()

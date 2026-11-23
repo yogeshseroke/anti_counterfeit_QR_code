@@ -6,6 +6,7 @@ Integrated Dual-Shield Verification:
 2. Product Identity & Supply Chain Registry (Product Name, Batch, Expiry, Scan Counter & Clone Detection)
 
 Production-ready for Render deployment (0.0.0.0 binding, dynamic $PORT, WSGI callable, headless safe).
+Fully responsive, mobile-first UI with touch-friendly camera scan controls and zero horizontal scroll.
 """
 
 import os
@@ -34,7 +35,7 @@ HTML_PAGE = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Anti-Counterfeit QR & Product Authentication Studio</title>
 <style>
   :root {
@@ -49,25 +50,201 @@ HTML_PAGE = """<!DOCTYPE html>
     --text-main: #f8fafc;
     --text-muted: #94a3b8;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-  body { background: var(--bg-dark); color: var(--text-main); min-height: 100vh; padding: 16px 12px; }
-  .header { text-align: center; margin-bottom: 18px; }
-  .header h1 { font-size: 1.95rem; background: linear-gradient(135deg, #38bdf8, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 4px; }
-  .header p { color: var(--text-muted); font-size: 0.92rem; }
   
-  .container { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 1440px; margin: 0 auto; }
-  @media (max-width: 1080px) { .container { grid-template-columns: 1fr; } }
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
   
-  .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 18px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5); }
-  .card-title { font-size: 1.15rem; font-weight: 600; margin-bottom: 14px; color: var(--accent-blue); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--card-border); padding-bottom: 8px; }
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    background: var(--bg-dark);
+    color: var(--text-main);
+    min-height: 100vh;
+  }
   
-  .form-group { margin-bottom: 12px; }
-  label { display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 4px; font-weight: 500; }
-  input, select { width: 100%; background: #080d1a; border: 1px solid var(--card-border); border-radius: 6px; padding: 8px 10px; color: #fff; font-size: 0.9rem; outline: none; }
-  input:focus, select:focus { border-color: var(--accent-blue); }
+  body {
+    padding: 16px 14px;
+  }
   
-  .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-  button { flex: 1; min-width: 120px; padding: 9px 14px; border-radius: 6px; font-size: 0.88rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  @media (max-width: 640px) {
+    body {
+      padding: 10px 8px;
+    }
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 16px;
+    padding: 0 4px;
+    width: 100%;
+  }
+  .header h1 {
+    font-size: clamp(1.3rem, 4.8vw, 1.95rem);
+    background: linear-gradient(135deg, #38bdf8, #a855f7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+  .header p {
+    color: var(--text-muted);
+    font-size: clamp(0.78rem, 2.5vw, 0.92rem);
+    line-height: 1.35;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  
+  .cloud-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: clamp(0.7rem, 2.2vw, 0.76rem);
+    color: var(--accent-blue);
+    margin-top: 8px;
+    max-width: 100%;
+    word-break: break-word;
+    line-height: 1.35;
+    text-align: center;
+  }
+
+  /* Main Grid Container */
+  .container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    max-width: 1440px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  @media (max-width: 960px) {
+    .container {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+  }
+  
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5);
+    width: 100%;
+    min-width: 0; /* Prevents flex/grid overflow */
+  }
+  @media (max-width: 640px) {
+    .card {
+      padding: 14px 12px;
+      border-radius: 10px;
+    }
+  }
+
+  .card-title {
+    font-size: clamp(1rem, 3.2vw, 1.15rem);
+    font-weight: 600;
+    margin-bottom: 14px;
+    color: var(--accent-blue);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--card-border);
+    padding-bottom: 8px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  
+  /* Form Inputs & Responsive Form Grids */
+  .form-group {
+    margin-bottom: 12px;
+    width: 100%;
+  }
+  label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  input, select {
+    width: 100%;
+    background: #080d1a;
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    padding: 9px 11px;
+    color: #fff;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent-blue);
+  }
+  
+  .form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .form-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .form-grid-split {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 600px) {
+    .form-grid-2, .form-grid-3, .form-grid-split {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  button {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-align: center;
+    user-select: none;
+  }
+  @media (max-width: 640px) {
+    button {
+      min-height: 44px; /* Touch-friendly tap target */
+      font-size: 0.9rem;
+    }
+  }
+
   .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; }
   .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
   .btn-success { background: linear-gradient(135deg, #16a34a, #15803d); color: #fff; }
@@ -75,18 +252,64 @@ HTML_PAGE = """<!DOCTYPE html>
   .btn-warning { background: linear-gradient(135deg, #d97706, #b45309); color: #fff; }
   .btn-outline { background: #1e293b; border: 1px solid var(--card-border); color: #fff; }
   .btn-outline:hover { background: #334155; }
-  .btn-sm { padding: 5px 10px; font-size: 0.78rem; min-width: auto; }
-  .btn-xs { padding: 2px 8px; font-size: 0.72rem; min-width: auto; }
+  .btn-sm { padding: 6px 10px; font-size: 0.78rem; min-width: auto; min-height: 36px; }
+  .btn-xs { padding: 3px 8px; font-size: 0.72rem; min-width: auto; min-height: 28px; }
 
-  /* Tab Navigation */
-  .tab-buttons { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--card-border); padding-bottom: 8px; overflow-x: auto; }
-  .tab-btn { background: transparent; border: 1px solid transparent; color: var(--text-muted); padding: 7px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; white-space: nowrap; flex: none; }
-  .tab-btn.active { background: #1e293b; color: #fff; border-color: var(--accent-blue); font-weight: 600; }
+  /* Tab Navigation (Smooth Touch-Scroll) */
+  .tab-buttons {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--card-border);
+    padding-bottom: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    width: 100%;
+  }
+  .tab-buttons::-webkit-scrollbar {
+    display: none;
+  }
+  .tab-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 0.84rem;
+    cursor: pointer;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tab-btn.active {
+    background: #1e293b;
+    color: #fff;
+    border-color: var(--accent-blue);
+    font-weight: 600;
+  }
   
-  /* Mobile Scanner Action UI */
-  .mobile-scanner-panel { margin-top: 6px; }
-  .scan-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-  @media (max-width: 580px) { .scan-actions-grid { grid-template-columns: 1fr; } }
+  /* Mobile Scanner Action Cards */
+  .mobile-scanner-panel {
+    margin-top: 4px;
+    width: 100%;
+  }
+  .scan-actions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+    width: 100%;
+  }
+  @media (max-width: 640px) {
+    .scan-actions-grid {
+      grid-template-columns: 1fr; /* Stack vertically for thumb comfort */
+      gap: 10px;
+    }
+  }
 
   .action-tile {
     background: linear-gradient(145deg, #0f172a, #1e293b);
@@ -95,30 +318,32 @@ HTML_PAGE = """<!DOCTYPE html>
     padding: 16px 14px;
     text-align: center;
     cursor: pointer;
-    transition: all 0.25s ease;
+    transition: all 0.22s ease;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 6px;
     user-select: none;
+    width: 100%;
+    min-height: 72px;
   }
-  .action-tile:hover {
+  .action-tile:hover, .action-tile:active {
     border-color: var(--accent-blue);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.2);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.25);
   }
   .action-tile.tile-camera {
-    background: linear-gradient(145deg, rgba(2, 132, 199, 0.2), rgba(30, 41, 59, 0.9));
-    border-color: rgba(56, 189, 248, 0.6);
+    background: linear-gradient(145deg, rgba(2, 132, 199, 0.25), rgba(30, 41, 59, 0.95));
+    border-color: rgba(56, 189, 248, 0.7);
   }
-  .action-tile.tile-camera:hover {
+  .action-tile.tile-camera:hover, .action-tile.tile-camera:active {
     border-color: #38bdf8;
-    box-shadow: 0 8px 25px rgba(56, 189, 248, 0.35);
+    box-shadow: 0 8px 25px rgba(56, 189, 248, 0.4);
   }
-  .tile-icon { font-size: 2.2rem; line-height: 1; }
-  .tile-title { font-size: 1rem; font-weight: 700; color: #fff; }
-  .tile-subtitle { font-size: 0.74rem; color: var(--text-muted); line-height: 1.3; }
+  .tile-icon { font-size: 2.1rem; line-height: 1; }
+  .tile-title { font-size: 1.02rem; font-weight: 700; color: #fff; }
+  .tile-subtitle { font-size: 0.74rem; color: var(--text-muted); line-height: 1.35; max-width: 340px; }
 
   /* Drag and Drop Zone */
   .drop-zone {
@@ -132,6 +357,8 @@ HTML_PAGE = """<!DOCTYPE html>
     transition: all 0.2s;
     cursor: pointer;
     margin-bottom: 12px;
+    width: 100%;
+    overflow-wrap: anywhere;
   }
   .drop-zone.dragover {
     border-color: var(--accent-blue);
@@ -139,7 +366,7 @@ HTML_PAGE = """<!DOCTYPE html>
     color: #fff;
   }
 
-  /* Live Captured Preview */
+  /* Live Captured Preview Box */
   .scanned-preview-container {
     background: #060a14;
     border: 1px solid var(--card-border);
@@ -148,6 +375,7 @@ HTML_PAGE = """<!DOCTYPE html>
     margin-bottom: 14px;
     text-align: center;
     position: relative;
+    width: 100%;
   }
   .scanned-preview-header {
     display: flex;
@@ -156,28 +384,35 @@ HTML_PAGE = """<!DOCTYPE html>
     margin-bottom: 8px;
     font-size: 0.8rem;
     color: var(--text-muted);
+    gap: 8px;
   }
   .scanned-preview-img {
-    max-height: 220px;
+    max-height: 280px;
     max-width: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
     border-radius: 8px;
     border: 1px solid var(--card-border);
     box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+    display: block;
+    margin: 0 auto;
   }
 
   /* Loading State Card */
   .loading-card {
-    background: rgba(15, 23, 42, 0.9);
+    background: rgba(15, 23, 42, 0.95);
     border: 1px solid var(--accent-blue);
     border-radius: 10px;
-    padding: 20px 16px;
+    padding: 20px 14px;
     text-align: center;
     margin: 12px 0;
     box-shadow: 0 0 25px rgba(56, 189, 248, 0.15);
+    width: 100%;
   }
   .spinner-ring {
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     border: 4px solid rgba(56, 189, 248, 0.2);
     border-top: 4px solid var(--accent-blue);
     border-radius: 50%;
@@ -185,34 +420,35 @@ HTML_PAGE = """<!DOCTYPE html>
     margin: 0 auto 10px auto;
   }
   @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-  .loading-title { font-size: 0.95rem; font-weight: 700; color: #fff; }
-  .loading-subtitle { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+  .loading-title { font-size: 0.95rem; font-weight: 700; color: #fff; line-height: 1.3; }
+  .loading-subtitle { font-size: 0.76rem; color: var(--text-muted); margin-top: 4px; line-height: 1.35; }
 
   /* Result Verdict Card */
   .result-card {
     border-radius: 12px;
-    padding: 18px 16px;
+    padding: 16px 14px;
     margin-top: 14px;
     box-shadow: 0 10px 30px rgba(0,0,0,0.6);
     transition: all 0.3s ease;
+    width: 100%;
   }
   .result-card.verdict-genuine {
-    background: linear-gradient(145deg, rgba(34, 197, 94, 0.15), rgba(16, 185, 129, 0.05));
+    background: linear-gradient(145deg, rgba(34, 197, 94, 0.16), rgba(16, 185, 129, 0.05));
     border: 2px solid #22c55e;
     box-shadow: 0 0 25px rgba(34, 197, 94, 0.25);
   }
   .result-card.verdict-counterfeit {
-    background: linear-gradient(145deg, rgba(239, 68, 68, 0.2), rgba(185, 28, 28, 0.08));
+    background: linear-gradient(145deg, rgba(239, 68, 68, 0.22), rgba(185, 28, 28, 0.08));
     border: 2px solid #ef4444;
     box-shadow: 0 0 25px rgba(239, 68, 68, 0.3);
   }
   .result-card.verdict-recapture {
-    background: linear-gradient(145deg, rgba(56, 189, 248, 0.15), rgba(30, 41, 59, 0.8));
+    background: linear-gradient(145deg, rgba(56, 189, 248, 0.16), rgba(30, 41, 59, 0.8));
     border: 2px solid #38bdf8;
     box-shadow: 0 0 25px rgba(56, 189, 248, 0.2);
   }
   .result-card.verdict-unregistered {
-    background: linear-gradient(145deg, rgba(245, 158, 11, 0.15), rgba(30, 41, 59, 0.8));
+    background: linear-gradient(145deg, rgba(245, 158, 11, 0.16), rgba(30, 41, 59, 0.8));
     border: 2px solid #f59e0b;
     box-shadow: 0 0 25px rgba(245, 158, 11, 0.2);
   }
@@ -224,60 +460,354 @@ HTML_PAGE = """<!DOCTYPE html>
     border-bottom: 1px solid rgba(255,255,255,0.1);
     padding-bottom: 12px;
     margin-bottom: 12px;
+    gap: 10px;
   }
-  .verdict-headline { font-size: 1.35rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-  .verdict-sub { font-size: 0.82rem; margin-top: 3px; }
+  @media (max-width: 540px) {
+    .verdict-banner-row {
+      flex-direction: column;
+      align-items: stretch;
+      text-align: center;
+      gap: 8px;
+    }
+  }
 
-  .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-weight: 700; font-size: 0.88rem; }
+  .verdict-headline {
+    font-size: clamp(1.15rem, 4vw, 1.35rem);
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: 1.25;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 540px) {
+    .verdict-headline {
+      justify-content: center;
+    }
+  }
+  .verdict-sub {
+    font-size: 0.8rem;
+    margin-top: 4px;
+    line-height: 1.35;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .score-badge-box {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  @media (max-width: 540px) {
+    .score-badge-box {
+      text-align: center;
+    }
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
   .badge-genuine { background: rgba(34, 197, 94, 0.25); color: #4ade80; border: 1px solid #22c55e; }
   .badge-counterfeit { background: rgba(239, 68, 68, 0.25); color: #f87171; border: 1px solid #ef4444; }
   .badge-recapture { background: rgba(56, 189, 248, 0.25); color: #7dd3fc; border: 1px solid #38bdf8; }
   .badge-unknown { background: rgba(148, 163, 184, 0.25); color: #cbd5e1; border: 1px solid #64748b; }
   .badge-warning { background: rgba(245, 158, 11, 0.25); color: #fbbf24; border: 1px solid #f59e0b; }
 
-  .guidance-box { background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 0.85rem; color: #bae6fd; }
-  .product-box { background: #070a14; border: 1px solid var(--card-border); border-radius: 8px; padding: 12px; margin-top: 12px; }
-  .product-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.85rem; margin-top: 6px; }
-  @media (max-width: 580px) { .product-grid { grid-template-columns: 1fr; } }
-  .product-item { background: #11192b; border: 1px solid #1a273e; padding: 8px 10px; border-radius: 6px; }
-  .product-label { color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; margin-bottom: 2px; }
-  .product-val { color: #fff; font-weight: 600; font-size: 0.88rem; word-break: break-all; }
+  .guidance-box {
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    font-size: 0.82rem;
+    color: #bae6fd;
+    line-height: 1.45;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .product-box {
+    background: #070a14;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 12px;
+    width: 100%;
+  }
+  .product-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 0.85rem;
+    margin-top: 6px;
+    width: 100%;
+  }
+  @media (max-width: 600px) {
+    .product-grid {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+  }
+  .product-item {
+    background: #11192b;
+    border: 1px solid #1a273e;
+    padding: 8px 10px;
+    border-radius: 6px;
+    min-width: 0;
+  }
+  .product-label {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .product-val {
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.86rem;
+    word-break: break-all;
+    overflow-wrap: anywhere;
+  }
   
-  .alert-banner { padding: 10px 14px; border-radius: 8px; margin-top: 10px; font-size: 0.86rem; display: flex; align-items: center; gap: 8px; }
+  .alert-banner {
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-size: 0.84rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: 1.4;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
   .alert-warning { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--warning); color: #fbbf24; }
   .alert-success { background: rgba(34, 197, 94, 0.15); border: 1px solid var(--success); color: #4ade80; }
   .alert-danger { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--danger); color: #f87171; }
   
-  .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
-  @media (max-width: 768px) { .metric-grid { grid-template-columns: repeat(2, 1fr); } }
-  .metric-card { background: #070a14; border: 1px solid var(--card-border); border-radius: 6px; padding: 8px; text-align: center; }
-  .metric-label { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 2px; }
-  .metric-value { font-size: 1rem; font-weight: 700; color: #fff; }
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 10px;
+    width: 100%;
+  }
+  @media (max-width: 768px) {
+    .metric-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+  }
+  .metric-card {
+    background: #070a14;
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    padding: 8px 6px;
+    text-align: center;
+    min-width: 0;
+  }
+  .metric-label {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+  .metric-value {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #fff;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
   
-  .comparison-box { margin-top: 14px; text-align: center; }
-  .comparison-img { width: 100%; border-radius: 6px; border: 1px solid var(--card-border); margin-top: 6px; }
+  .comparison-box {
+    margin-top: 14px;
+    text-align: center;
+    width: 100%;
+  }
+  .comparison-img {
+    width: 100%;
+    max-height: 380px;
+    object-fit: contain;
+    border-radius: 6px;
+    border: 1px solid var(--card-border);
+    margin-top: 6px;
+    display: block;
+  }
   
-  .preview-area { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #070a14; border: 2px dashed var(--card-border); border-radius: 10px; padding: 14px; min-height: 240px; position: relative; margin-top: 12px; }
-  .preview-img { max-width: 100%; max-height: 240px; border-radius: 6px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
-  .download-btn { margin-top: 10px; padding: 7px 14px; font-size: 0.82rem; background: #23324d; color: #fff; border-radius: 6px; text-decoration: none; cursor: pointer; display: inline-block; }
+  .preview-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #070a14;
+    border: 2px dashed var(--card-border);
+    border-radius: 10px;
+    padding: 14px 10px;
+    min-height: 220px;
+    position: relative;
+    margin-top: 12px;
+    width: 100%;
+    text-align: center;
+  }
+  .preview-img {
+    max-width: 100%;
+    max-height: 240px;
+    height: auto;
+    object-fit: contain;
+    border-radius: 6px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  }
+  .download-btn {
+    margin-top: 10px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    background: #23324d;
+    color: #fff;
+    border-radius: 6px;
+    text-decoration: none;
+    cursor: pointer;
+    display: inline-block;
+    max-width: 100%;
+    word-break: break-word;
+  }
   .download-btn:hover { background: #33476b; }
 
   /* Live Stream Camera Section */
-  .camera-box { position: relative; width: 100%; background: #060913; border: 1px solid var(--card-border); border-radius: 10px; overflow: hidden; min-height: 240px; display: flex; align-items: center; justify-content: center; }
-  #cameraVideo { width: 100%; max-height: 300px; object-fit: cover; display: none; background: #020617; }
-  .viewfinder { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 190px; height: 190px; border: 2px dashed rgba(56, 189, 248, 0.75); border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5); }
-  .viewfinder::before { content: ""; position: absolute; inset: -3px; border: 3px solid var(--accent-blue); border-radius: 14px; clip-path: polygon(0 0, 26% 0, 26% 100%, 0 100%, 0 0, 100% 0, 100% 26%, 74% 26%, 74% 0, 100% 0, 100% 100%, 74% 100%, 74% 74%, 100% 74%, 100% 100%, 0 100%, 0 74%, 26% 74%, 26% 100%, 0 100%); }
-  .scan-laser { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, #38bdf8, transparent); box-shadow: 0 0 8px #38bdf8; animation: scanAnim 2.2s ease-in-out infinite alternate; }
+  .camera-box {
+    position: relative;
+    width: 100%;
+    background: #060913;
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    overflow: hidden;
+    min-height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #cameraVideo {
+    width: 100%;
+    max-height: 280px;
+    object-fit: cover;
+    display: none;
+    background: #020617;
+  }
+  .viewfinder {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(190px, 60vw);
+    height: min(190px, 60vw);
+    border: 2px dashed rgba(56, 189, 248, 0.75);
+    border-radius: 12px;
+    pointer-events: none;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+  }
+  .viewfinder::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 3px solid var(--accent-blue);
+    border-radius: 14px;
+    clip-path: polygon(0 0, 26% 0, 26% 100%, 0 100%, 0 0, 100% 0, 100% 26%, 74% 26%, 74% 0, 100% 0, 100% 100%, 74% 100%, 74% 74%, 100% 74%, 100% 100%, 0 100%, 0 74%, 26% 74%, 26% 100%, 0 100%);
+  }
+  .scan-laser {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+    box-shadow: 0 0 8px #38bdf8;
+    animation: scanAnim 2.2s ease-in-out infinite alternate;
+  }
   @keyframes scanAnim { 0% { top: 0%; opacity: 0.3; } 50% { opacity: 1; } 100% { top: 100%; opacity: 0.3; } }
 
-  .cloud-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); padding: 5px 12px; border-radius: 20px; font-size: 0.76rem; color: var(--accent-blue); margin-top: 6px; }
-  .inventory-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 10px; }
-  .inventory-table th, .inventory-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--card-border); }
-  .inventory-table th { background: #080d1a; color: var(--accent-blue); text-transform: uppercase; font-size: 0.72rem; }
+  /* Responsive Table Container */
+  .table-responsive-container {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 6px;
+    margin-top: 6px;
+  }
+  .inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    min-width: 320px;
+  }
+  .inventory-table th, .inventory-table td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--card-border);
+    word-break: break-word;
+  }
+  .inventory-table th {
+    background: #080d1a;
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
   .inventory-table tr:hover { background: #162035; }
-  .slider-box { background: #070a14; border: 1px solid var(--card-border); border-radius: 8px; padding: 12px; margin-top: 10px; }
-  .slider-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
-  .slider-val { font-weight: bold; color: var(--accent-blue); min-width: 45px; font-size: 1rem; }
+
+  /* Responsive Simulation Button Grids */
+  .sim-buttons-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  @media (max-width: 680px) {
+    .sim-buttons-4 {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+  }
+
+  .sim-buttons-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 680px) {
+    .sim-buttons-3 {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+  }
+
+  .slider-box {
+    background: #070a14;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 10px;
+    width: 100%;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    min-width: 140px;
+  }
+  .slider-val {
+    font-weight: bold;
+    color: var(--accent-blue);
+    min-width: 45px;
+    font-size: 1rem;
+  }
 </style>
 </head>
 <body>
@@ -297,7 +827,7 @@ HTML_PAGE = """<!DOCTYPE html>
       <span style="font-size:0.75rem; color:var(--text-muted);">600 DPI Print-Ready</span>
     </div>
     
-    <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px;">
+    <div class="form-grid-split">
       <div class="form-group">
         <label>Product Name</label>
         <input type="text" id="prodName" value="UltraShield Antiviral 500mg">
@@ -308,7 +838,7 @@ HTML_PAGE = """<!DOCTYPE html>
       </div>
     </div>
     
-    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+    <div class="form-grid-3">
       <div class="form-group">
         <label>Batch Number</label>
         <input type="text" id="batchNo" value="BATCH-09">
@@ -324,8 +854,8 @@ HTML_PAGE = """<!DOCTYPE html>
     </div>
 
     <div class="form-group">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-        <label style="margin:0;">Serial Number (Unique per item - Seed for CDP)</label>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; flex-wrap:wrap; gap:4px;">
+        <label style="margin:0;">Serial Number (Seed for CDP)</label>
         <button type="button" class="btn-outline btn-xs" onclick="generateNewSerial()">🎲 New Unique Serial</button>
       </div>
       <input type="text" id="serialNo" value="PROD-2026-X8879" oninput="syncPayload()">
@@ -333,10 +863,10 @@ HTML_PAGE = """<!DOCTYPE html>
     
     <div class="form-group">
       <label>QR Payload / Verification URL (Auto-Synced with Serial)</label>
-      <input type="text" id="qrPayload" value="https://brand-auth.com/verify?id=PROD-2026-X8879&batch=09" readonly style="background:#060a14; color:var(--accent-blue); font-family:monospace; font-size:0.82rem;">
+      <input type="text" id="qrPayload" value="https://brand-auth.com/verify?id=PROD-2026-X8879&batch=09" readonly style="background:#060a14; color:var(--accent-blue); font-family:monospace; font-size:0.8rem; overflow-wrap:anywhere;">
     </div>
     
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+    <div class="form-grid-2">
       <div class="form-group">
         <label>CDP Size Ratio</label>
         <select id="cdpRatio">
@@ -361,10 +891,10 @@ HTML_PAGE = """<!DOCTYPE html>
     
     <div class="preview-area" id="genPreview">
       <img id="qrImage" class="preview-img" style="display:none;" alt="Generated QR">
-      <div id="genPlaceholder" style="color:var(--text-muted); text-align:center;">
+      <div id="genPlaceholder" style="color:var(--text-muted); text-align:center; padding:10px;">
         Click <b>Register Product & Generate QR</b> to create the master barcode.
       </div>
-      <div id="qrMetaBadge" style="display:none; margin-top:8px; font-size:0.75rem; color:var(--accent-blue); background:#0c1524; border:1px solid #1e2c45; border-radius:6px; padding:6px 10px; text-align:center;">
+      <div id="qrMetaBadge" style="display:none; margin-top:8px; font-size:0.75rem; color:var(--accent-blue); background:#0c1524; border:1px solid #1e2c45; border-radius:6px; padding:6px 10px; text-align:center; width:100%; overflow-wrap:anywhere;">
         <span id="qrDimensions">588 × 588 px</span> &bull; <b style="color:var(--success);">600 DPI Master Print</b> &bull; Physical Size: <span id="qrPhysicalSize">2.49 × 2.49 cm</span>
       </div>
       <a id="downloadLink" class="download-btn" style="display:none;" download="anti_counterfeit_qr.png">Download 600 DPI Master PNG</a>
@@ -391,29 +921,28 @@ HTML_PAGE = """<!DOCTYPE html>
       
       <!-- Primary Actions Grid -->
       <div class="scan-actions-grid">
-        <!-- Direct Mobile Rear Camera Capture -->
+        <!-- Direct Mobile Rear Camera Capture (48px+ touch target) -->
         <div class="action-tile tile-camera" onclick="triggerMobileCamera()">
           <div class="tile-icon">📷</div>
           <div class="tile-title">Open Camera & Scan QR</div>
-          <div class="tile-subtitle">Direct mobile rear camera capture with autofocus & macro focus</div>
+          <div class="tile-subtitle">Direct rear camera capture with autofocus & macro focus</div>
         </div>
 
         <!-- Desktop File Upload / Gallery -->
         <div class="action-tile" onclick="triggerFileUpload()">
           <div class="tile-icon">📁</div>
           <div class="tile-title">Upload Image / Gallery</div>
-          <div class="tile-subtitle">Select photo from files or gallery, or drag and drop below</div>
+          <div class="tile-subtitle">Select photo from device gallery or drop file below</div>
         </div>
       </div>
 
       <!-- Hidden Input Elements -->
-      <!-- capture="environment" invokes rear camera on mobile phones reliably over HTTPS -->
       <input type="file" id="mobileCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleImageInput(event)">
       <input type="file" id="desktopFileInput" accept="image/*" style="display:none;" onchange="handleImageInput(event)">
 
       <!-- Drag & Drop Zone -->
       <div class="drop-zone" id="dropZone" onclick="triggerFileUpload()">
-        <span>📥 <b>Drag and drop QR image</b> here, click to browse, or paste screenshot (Ctrl+V)</span>
+        <span>📥 <b>Drag and drop QR image</b> here, tap to browse, or paste (Ctrl+V)</span>
       </div>
 
       <!-- Optional Live Viewfinder Stream Toggle -->
@@ -430,7 +959,7 @@ HTML_PAGE = """<!DOCTYPE html>
           <div id="cameraViewfinder" class="viewfinder" style="display:none;">
             <div class="scan-laser"></div>
           </div>
-          <div id="cameraPlaceholder" style="padding: 24px 16px; text-align: center; color: var(--text-muted);">
+          <div id="cameraPlaceholder" style="padding: 24px 14px; text-align: center; color: var(--text-muted);">
             <div style="font-size: 2rem; margin-bottom: 6px;">📷</div>
             <div style="font-size: 0.9rem; font-weight: 600; color: #fff;">Live Streaming Viewfinder</div>
             <div style="font-size: 0.75rem; margin-top: 4px;">Click <b>Start Streaming</b> below</div>
@@ -451,18 +980,18 @@ HTML_PAGE = """<!DOCTYPE html>
           <button class="btn-outline btn-xs" onclick="clearPreview()">✕ Retake / Clear</button>
         </div>
         <img id="scannedPreviewImg" class="scanned-preview-img" alt="Captured Image Preview">
-        <div id="previewMeta" style="font-size:0.75rem; color:var(--accent-blue); margin-top:6px;"></div>
+        <div id="previewMeta" style="font-size:0.75rem; color:var(--accent-blue); margin-top:6px; overflow-wrap:anywhere;"></div>
       </div>
 
     </div>
 
     <!-- TAB 2: 1-CLICK TEST SUITE -->
     <div id="tabSuite" style="display:none;">
-      <div id="activeProductBanner" style="background:#070d1a; border:1px solid #1e2c45; border-radius:6px; padding:7px 10px; margin-bottom:10px; font-size:0.82rem; display:flex; justify-content:space-between; align-items:center;">
-        <span>Active Subject: <b id="activeSerialBadge" style="color:var(--accent-blue);">PROD-2026-X8879</b> (<span id="activeNameBadge">UltraShield Antiviral 500mg</span>)</span>
+      <div id="activeProductBanner" style="background:#070d1a; border:1px solid #1e2c45; border-radius:6px; padding:8px 10px; margin-bottom:10px; font-size:0.82rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <span style="overflow-wrap:anywhere;">Active: <b id="activeSerialBadge" style="color:var(--accent-blue);">PROD-2026-X8879</b> (<span id="activeNameBadge">UltraShield Antiviral 500mg</span>)</span>
         <button type="button" class="btn-outline btn-xs" onclick="generateNewSerial()">+ New Serial</button>
       </div>
-      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
+      <div class="sim-buttons-4">
         <button class="btn-success" onclick="runSim('genuine')">1. Genuine Scan</button>
         <button class="btn-warning" onclick="runSim('blur_test')">2. Blur Attack</button>
         <button class="btn-danger" onclick="runSim('counterfeit')">3. Reprint Attack</button>
@@ -487,7 +1016,7 @@ HTML_PAGE = """<!DOCTYPE html>
         </select>
       </div>
 
-      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px;">
+      <div class="sim-buttons-3">
         <button class="btn-success" onclick="runCompanySim('genuine')">1. Genuine Scan</button>
         <button class="btn-danger" onclick="runCompanySim('counterfeit')">2. Reprint Attack</button>
         <button class="btn-danger" style="background:linear-gradient(135deg, #7f1d1d, #991b1b);" onclick="runCompanySim('photocopy')">3. Photocopy Attack</button>
@@ -497,7 +1026,7 @@ HTML_PAGE = """<!DOCTYPE html>
         <span style="font-size:0.82rem; font-weight:600; color:var(--accent-purple);">Register New Company</span>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+      <div class="form-grid-2">
         <div class="form-group">
           <label>Company ID (Unique)</label>
           <input type="text" id="coId" value="APEX-PHARMA-2026" placeholder="e.g. APEX-PHARMA-2026">
@@ -526,7 +1055,7 @@ HTML_PAGE = """<!DOCTYPE html>
         <span style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">Registered Companies & Scans</span>
         <button class="btn-outline btn-xs" onclick="loadCompanies()">Refresh</button>
       </div>
-      <div style="max-height: 160px; overflow-y: auto; margin-top:6px;">
+      <div class="table-responsive-container" style="max-height: 180px;">
         <table class="inventory-table">
           <thead>
             <tr>
@@ -554,18 +1083,18 @@ HTML_PAGE = """<!DOCTYPE html>
         </div>
         <div class="slider-row">
           <input type="range" id="blurSlider" min="0.0" max="2.5" step="0.1" value="0.8" oninput="updateBlurLabel(this.value)">
-          <button class="btn-warning" style="flex:0 0 130px;" onclick="runCustomBlur()">Apply & Test</button>
+          <button class="btn-warning" style="flex:0 0 120px;" onclick="runCustomBlur()">Apply & Test</button>
         </div>
       </div>
     </div>
     
     <!-- TAB 5: INVENTORY DATABASE REGISTRY -->
     <div id="tabInventory" style="display:none;">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
         <span style="font-size:0.85rem; color:var(--text-muted);">Registered Products in Official Database</span>
         <button class="btn-outline btn-xs" onclick="loadInventory()">Refresh List</button>
       </div>
-      <div style="max-height: 280px; overflow-y: auto; margin-top:8px;">
+      <div class="table-responsive-container" style="max-height: 280px;">
         <table class="inventory-table">
           <thead>
             <tr>
@@ -592,25 +1121,25 @@ HTML_PAGE = """<!DOCTYPE html>
     <div id="resultSection" style="display:none;">
       
       <div id="resultCard" class="result-card verdict-genuine">
-        <!-- TOP VERDICT BANNER -->
+        <!-- TOP VERDICT BANNER (Responsive wrap) -->
         <div class="verdict-banner-row">
-          <div>
-            <div style="font-size:0.72rem; letter-spacing:1px; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px;">Physical Authentication Result</div>
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px;">Physical Authentication Result</div>
             <div class="verdict-headline" id="verdictHeadline">
               <span id="verdictIcon">🛡️</span>
               <span id="verdictText">GENUINE PRODUCT VERIFIED</span>
             </div>
             <div class="verdict-sub" id="verdictSubText" style="color: #cbd5e1;">Original 1st-generation physical print authenticated</div>
           </div>
-          <div style="text-align: right;">
-            <div style="font-size:0.72rem; letter-spacing:1px; text-transform:uppercase; color:var(--text-muted);">Confidence Score</div>
-            <div id="authScore" style="font-size: 2rem; font-weight:900; color:#fff;">96.3%</div>
+          <div class="score-badge-box">
+            <div style="font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; color:var(--text-muted);">Confidence Score</div>
+            <div id="authScore" style="font-size: clamp(1.6rem, 5vw, 2rem); font-weight:900; color:#fff; line-height:1.1;">96.3%</div>
             <div id="verdictBadge" class="badge badge-genuine" style="margin-top:2px;">GENUINE</div>
           </div>
         </div>
 
         <!-- STATUS MESSAGE & GUIDANCE -->
-        <div id="statusMessageBar" style="font-size:0.92rem; font-weight:600; margin-bottom:8px; color:#fff; border-left:3px solid var(--accent-blue); padding-left:8px;"></div>
+        <div id="statusMessageBar" style="font-size:0.9rem; font-weight:600; margin-bottom:8px; color:#fff; border-left:3px solid var(--accent-blue); padding-left:8px; line-height:1.4; word-break:break-word; overflow-wrap:anywhere;"></div>
         <div id="guidanceBanner" class="guidance-box" style="display:none;"></div>
         
         <!-- CLONE / DUPLICATE ALERT BANNER -->
@@ -618,8 +1147,8 @@ HTML_PAGE = """<!DOCTYPE html>
         
         <!-- OFFICIAL PRODUCT / COMPANY REGISTRY CARD -->
         <div class="product-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #1e2c45; padding-bottom:6px; margin-bottom:6px;">
-            <span style="font-weight:700; color:var(--accent-blue); font-size:0.88rem;">Official Product Registry Details</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #1e2c45; padding-bottom:6px; margin-bottom:6px; flex-wrap:wrap; gap:4px;">
+            <span style="font-weight:700; color:var(--accent-blue); font-size:0.86rem;">Official Product Registry Details</span>
             <span id="prodRegistryStatus" style="font-size:0.75rem; font-weight:600;"></span>
           </div>
           <div class="product-grid">
@@ -640,7 +1169,7 @@ HTML_PAGE = """<!DOCTYPE html>
               <div class="product-val" id="resBatchExp">--</div>
             </div>
             <div class="product-item">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
                 <span class="product-label" style="margin:0;">Total Scan Count</span>
                 <button type="button" class="btn-outline btn-xs" onclick="resetCurrentProductScans()">🔄 Reset to 0</button>
               </div>
@@ -648,7 +1177,7 @@ HTML_PAGE = """<!DOCTYPE html>
             </div>
             <div class="product-item">
               <div class="product-label">First Scanned Timestamp</div>
-              <div class="product-val" id="resFirstScan" style="font-size:0.78rem;">--</div>
+              <div class="product-val" id="resFirstScan" style="font-size:0.76rem;">--</div>
             </div>
           </div>
         </div>
@@ -694,7 +1223,7 @@ HTML_PAGE = """<!DOCTYPE html>
         
         <!-- COMPARISON ZOOM CARD -->
         <div class="comparison-box" id="comparisonBox" style="display:none;">
-          <label>Microscopic Micro-Dot Degradation & Heatmap Comparison</label>
+          <label style="font-size:0.8rem; color:var(--text-muted); display:block; margin-bottom:4px;">Microscopic Micro-Dot Degradation & Heatmap Comparison</label>
           <img id="comparisonImg" class="comparison-img" alt="Comparison Card">
         </div>
       </div>
@@ -1116,9 +1645,11 @@ function renderResult(data) {
     compBox.style.display = 'none';
   }
 
-  // Scroll smoothly to results on mobile
-  if (window.innerWidth < 800) {
-    document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Scroll smoothly to results on mobile devices so verdict is immediately seen
+  if (window.innerWidth <= 800) {
+    setTimeout(() => {
+      document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
   }
 }
 
@@ -1273,7 +1804,7 @@ async function loadCompanies() {
           <td>${c.company_code}</td>
           <td><span style="color:var(--accent-purple); font-weight:bold;">${c.total_scan_count}</span></td>
           <td>
-            <a class="download-btn" style="margin:0; padding:2px 8px; font-size:0.7rem;" href="/api/company/download?company_id=${encodeURIComponent(c.company_id)}">600 DPI</a>
+            <a class="download-btn" style="margin:0; padding:3px 8px; font-size:0.7rem;" href="/api/company/download?company_id=${encodeURIComponent(c.company_id)}">600 DPI</a>
           </td>
         `;
         tbody.appendChild(tr);
