@@ -75,6 +75,7 @@ HTML_PAGE = """<!DOCTYPE html>
     body {
       padding: 10px 8px;
     }
+
   }
 
   /* Header */
@@ -134,6 +135,21 @@ HTML_PAGE = """<!DOCTYPE html>
       gap: 14px;
     }
   }
+  @media (max-width: 480px) {
+    .header h1 {
+      font-size: clamp(1.1rem, 6vw, 1.6rem);
+    }
+    .card-title {
+      font-size: clamp(0.9rem, 5vw, 1.1rem);
+    }
+    .btn-primary,
+    .btn-success,
+    .btn-danger,
+    .btn-warning,
+    .btn-outline {
+      min-width: 100%;
+    }
+  }
   
   .card {
     background: var(--card-bg);
@@ -149,6 +165,7 @@ HTML_PAGE = """<!DOCTYPE html>
       padding: 14px 12px;
       border-radius: 10px;
     }
+
   }
 
   .card-title {
@@ -212,6 +229,7 @@ HTML_PAGE = """<!DOCTYPE html>
       grid-template-columns: 1fr;
       gap: 6px;
     }
+
   }
 
   /* Buttons */
@@ -243,6 +261,7 @@ HTML_PAGE = """<!DOCTYPE html>
       min-height: 44px; /* Touch-friendly tap target */
       font-size: 0.9rem;
     }
+
   }
 
   .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; }
@@ -309,6 +328,7 @@ HTML_PAGE = """<!DOCTYPE html>
       grid-template-columns: 1fr; /* Stack vertically for thumb comfort */
       gap: 10px;
     }
+
   }
 
   .action-tile {
@@ -469,6 +489,7 @@ HTML_PAGE = """<!DOCTYPE html>
       text-align: center;
       gap: 8px;
     }
+
   }
 
   .verdict-headline {
@@ -485,6 +506,7 @@ HTML_PAGE = """<!DOCTYPE html>
     .verdict-headline {
       justify-content: center;
     }
+
   }
   .verdict-sub {
     font-size: 0.8rem;
@@ -502,6 +524,7 @@ HTML_PAGE = """<!DOCTYPE html>
     .score-badge-box {
       text-align: center;
     }
+
   }
 
   .badge {
@@ -550,6 +573,7 @@ HTML_PAGE = """<!DOCTYPE html>
       grid-template-columns: 1fr;
       gap: 6px;
     }
+
   }
   .product-item {
     background: #11192b;
@@ -600,6 +624,7 @@ HTML_PAGE = """<!DOCTYPE html>
       grid-template-columns: repeat(2, 1fr);
       gap: 6px;
     }
+
   }
   .metric-card {
     background: #070a14;
@@ -768,6 +793,7 @@ HTML_PAGE = """<!DOCTYPE html>
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
     }
+
   }
 
   .sim-buttons-3 {
@@ -781,6 +807,7 @@ HTML_PAGE = """<!DOCTYPE html>
       grid-template-columns: 1fr;
       gap: 8px;
     }
+
   }
 
   .slider-box {
@@ -1315,6 +1342,7 @@ function processSelectedFile(file) {
       previewMeta.textContent = `${file.name || 'Captured Photo'} (${sizeKB} KB) &bull; Ready for verification`;
     }
 
+
     // Send for dual-shield verification
     verifyBase64Image(dataUrl);
   };
@@ -1337,14 +1365,16 @@ if (dropZone) {
       e.preventDefault();
       e.stopPropagation();
       dropZone.classList.add('dragover');
-    });
+    }
+);
   });
   ['dragleave', 'drop'].forEach(name => {
     dropZone.addEventListener(name, (e) => {
       e.preventDefault();
       e.stopPropagation();
       dropZone.classList.remove('dragover');
-    });
+    }
+);
   });
   dropZone.addEventListener('drop', (e) => {
     const dt = e.dataTransfer;
@@ -1352,6 +1382,7 @@ if (dropZone) {
     if (file && file.type.startsWith('image/')) {
       processSelectedFile(file);
     }
+
   });
 }
 
@@ -1366,7 +1397,9 @@ window.addEventListener('paste', (e) => {
         processSelectedFile(file);
         break;
       }
+
     }
+
   }
 });
 
@@ -1391,16 +1424,20 @@ async function startCamera() {
       alert("Live Camera stream API is not supported in this browser. Please use 'Open Camera & Scan QR' above.");
       return;
     }
+
     if (currentCameraStream) {
       stopCamera();
     }
+
     const constraints = {
       video: {
         facingMode: currentFacingMode,
         width: { ideal: 1920 },
         height: { ideal: 1080 }
       }
-    };
+
+    }
+;
     const stream = await navigator.mediaDevices.getUserMedia(constraints);
     currentCameraStream = stream;
     const video = document.getElementById('cameraVideo');
@@ -1486,7 +1523,8 @@ async function verifyBase64Image(b64) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ image_b64: b64 })
-    });
+    }
+);
     const data = await res.json();
     document.getElementById('loadingIndicator').style.display = 'none';
     renderResult(data);
@@ -1592,9 +1630,11 @@ function renderResult(data) {
     const regStatusEl = document.getElementById('prodRegistryStatus');
     if (p.is_registered) {
       regStatusEl.innerHTML = '<span style="color:var(--success);">✅ Official Registered Product</span>';
-    } else {
+    }
+ else {
       regStatusEl.innerHTML = '<span style="color:var(--danger);">❌ Unregistered / Unknown Product</span>';
     }
+
     
     // Clone / Multi-Scan Alert
     const alertEl = document.getElementById('cloneAlertBanner');
@@ -1602,15 +1642,18 @@ function renderResult(data) {
       alertEl.style.display = 'flex';
       alertEl.className = 'alert-banner alert-warning';
       alertEl.innerHTML = `⚠️ <b>${p.clone_message}</b>`;
-    } else if (!p.is_registered) {
+    }
+ else if (!p.is_registered) {
       alertEl.style.display = 'flex';
       alertEl.className = 'alert-banner alert-danger';
       alertEl.innerHTML = `🚨 <b>CRITICAL: Serial number is NOT found in official database!</b>`;
-    } else {
+    }
+ else {
       alertEl.style.display = 'flex';
       alertEl.className = 'alert-banner alert-success';
       alertEl.innerHTML = `🛡️ <b>${p.clone_message || '1st-Time Scan Verified — Package is Genuine'}</b>`;
     }
+
   }
 
   // Forensic Metrics
@@ -1649,7 +1692,8 @@ function renderResult(data) {
   if (window.innerWidth <= 800) {
     setTimeout(() => {
       document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 100);
+    }
+, 100);
   }
 }
 
@@ -1747,8 +1791,10 @@ async function generateQR() {
         mrp: mrp,
         cdp_ratio: ratio, 
         box_size: box 
-      })
-    });
+      }
+)
+    }
+);
     
     const data = await res.json();
     if (data.status === 'SUCCESS') {
@@ -1770,9 +1816,11 @@ async function generateQR() {
         document.getElementById('qrPhysicalSize').textContent = `${cmW} × ${cmH} cm (~${(cmW/2.54).toFixed(2)} in)`;
         metaBadge.style.display = 'block';
       }
+
       
       updateActiveBadges();
     }
+
   } catch (err) {
     console.error("Generate error:", err);
   }
@@ -1796,6 +1844,7 @@ async function loadCompanies() {
         opt.textContent = `${c.company_name} (${c.company_code}) - ${c.total_scan_count} scans`;
         select.appendChild(opt);
       }
+
       if (tbody) {
         const tr = document.createElement('tr');
         tr.innerHTML = `
@@ -1809,7 +1858,9 @@ async function loadCompanies() {
         `;
         tbody.appendChild(tr);
       }
-    });
+
+    }
+);
   } catch (e) {
     console.error('loadCompanies error:', e);
   }
@@ -1846,8 +1897,10 @@ async function registerCompany() {
         company_name: name,
         company_code: code,
         qr_payload: payload
-      })
-    });
+      }
+)
+    }
+);
     const data = await res.json();
     document.getElementById('loadingIndicator').style.display = 'none';
 
@@ -1864,9 +1917,11 @@ async function registerCompany() {
 
       await loadCompanies();
       alert(`Company ${name} registered successfully! Print this common QR sticker on all products.`);
-    } else {
+    }
+ else {
       alert('Registration failed: ' + (data.message || 'Unknown error'));
     }
+
   } catch (err) {
     document.getElementById('loadingIndicator').style.display = 'none';
     alert('Error: ' + err);
@@ -1887,7 +1942,8 @@ async function runCompanySim(type) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: type, company_id: cid })
-    });
+    }
+);
     const data = await res.json();
     document.getElementById('loadingIndicator').style.display = 'none';
     renderResult(data);
@@ -2145,6 +2201,7 @@ def dispatch_request(method: str, path: str, query_string: str, body_bytes: byte
                 "width": qr_img.width,
                 "height": qr_img.height
             }
+
             headers = [("Content-Type", "application/json"), ("Access-Control-Allow-Origin", "*")]
             return 200, headers, json.dumps(resp).encode("utf-8")
 
@@ -2227,6 +2284,7 @@ def dispatch_request(method: str, path: str, query_string: str, body_bytes: byte
                 "width": qr_img.width,
                 "height": qr_img.height
             }
+
             headers = [("Content-Type", "application/json"), ("Access-Control-Allow-Origin", "*")]
             return 200, headers, json.dumps(resp).encode("utf-8")
 
@@ -2350,6 +2408,7 @@ def app(environ, start_response):
         405: "405 Method Not Allowed",
         500: "500 Internal Server Error"
     }
+
     status_text = status_phrases.get(status_code, f"{status_code} Status")
     start_response(status_text, headers)
     return [resp_body]
